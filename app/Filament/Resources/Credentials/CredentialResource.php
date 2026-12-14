@@ -11,6 +11,7 @@ use App\Models\Provider;
 use App\Services\CredentialValues;
 use App\Support\ProviderDefinition;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -112,9 +113,21 @@ class CredentialResource extends Resource
                         $entries = [];
 
                         foreach (ProviderDefinition::fields($definition) as $field) {
+                            $value = $values[$field['key']] ?? '';
+
                             $entries[] = TextEntry::make($field['key'])
                                 ->label($field['label'])
-                                ->state(($field['sensitive'] ?? false) ? '••••••••' : ($values[$field['key']] ?? ''));
+                                ->state(($field['sensitive'] ?? false) ? '••••••••' : $value)
+                                ->suffixAction(
+                                    Action::make('copy')
+                                        ->label("Copy {$field['label']}")
+                                        ->icon('heroicon-o-clipboard-document')
+                                        ->iconButton()
+                                        ->visible($value !== '')
+                                        ->action(function ($livewire) use ($value): void {
+                                            $livewire->dispatch('copy-prepared', text: $value);
+                                        })
+                                );
                         }
 
                         return $entries;

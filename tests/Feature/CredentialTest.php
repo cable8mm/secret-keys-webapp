@@ -186,3 +186,43 @@ it('masks sensitive values on the view page', function (): void {
         ->assertSee('Secret Access Key')
         ->assertDontSee('topsecret-value');
 });
+
+it('shows an edit action on the view page', function (): void {
+    $aws = Provider::where('slug', 'aws')->firstOrFail();
+
+    Livewire::test(CreateCredential::class)
+        ->fillForm([
+            'provider_id' => $aws->id,
+            'name' => 'AWS editable',
+            'values.access_key_id' => 'AKIA123',
+            'values.secret_access_key' => 'topsecret-value',
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    Livewire::test(ViewCredential::class, ['record' => Credential::query()->firstOrFail()->getRouteKey()])
+        ->assertSee('Edit')
+        ->assertActionExists('edit');
+});
+
+it('copies sensitive and non-sensitive values from the view page without showing the sensitive value', function (): void {
+    $aws = Provider::where('slug', 'aws')->firstOrFail();
+
+    Livewire::test(CreateCredential::class)
+        ->fillForm([
+            'provider_id' => $aws->id,
+            'name' => 'AWS copy',
+            'values.access_key_id' => 'AKIA123',
+            'values.secret_access_key' => 'topsecret-value',
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    Livewire::test(ViewCredential::class, ['record' => Credential::query()->firstOrFail()->getRouteKey()])
+        ->assertDontSee('topsecret-value')
+        ->assertInfolistActionVisible('secret_access_key', 'copy')
+        ->callInfolistAction('secret_access_key', 'copy')
+        ->assertDispatched('copy-prepared', text: 'topsecret-value')
+        ->callInfolistAction('access_key_id', 'copy')
+        ->assertDispatched('copy-prepared', text: 'AKIA123');
+});
