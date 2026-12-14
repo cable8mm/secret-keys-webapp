@@ -4,6 +4,7 @@ use App\Filament\Resources\Credentials\Pages\CreateCredential;
 use App\Filament\Resources\Credentials\Pages\EditCredential;
 use App\Filament\Resources\Credentials\Pages\ViewCredential;
 use App\Filament\Resources\Providers\Pages\CreateProvider;
+use App\Filament\Resources\Providers\Pages\ViewProvider;
 use App\Models\Credential;
 use App\Models\Provider;
 use App\Services\CredentialValues;
@@ -201,6 +202,14 @@ it('shows an edit action on the view page', function (): void {
         ->assertHasNoFormErrors();
 
     Livewire::test(ViewCredential::class, ['record' => Credential::query()->firstOrFail()->getRouteKey()])
+        ->assertSee('Edit')
+        ->assertActionExists('edit');
+});
+
+it('shows an edit action on the provider view page', function (): void {
+    $aws = Provider::where('slug', 'aws')->firstOrFail();
+
+    Livewire::test(ViewProvider::class, ['record' => $aws->getRouteKey()])
         ->assertSee('Edit')
         ->assertActionExists('edit');
 });
